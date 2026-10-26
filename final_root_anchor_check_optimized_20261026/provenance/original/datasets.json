@@ -1,0 +1,66 @@
+{
+  "amazon0505": {
+    "graph": "/home/qhb/dataset/Amazon0505.txt",
+    "graph_sha256": "93483d6bedb72bf1df880a185917931cf9d81c0505a6d85a4a354779a2e5c4f9"
+  },
+  "brightkite": {
+    "graph": "/home/qhb/dataset/Brightkite_edges.txt",
+    "graph_sha256": "d5964c4c8fc3dc0d8849ef4c4fb6b1c1cf3ece684f99a54dfac682d7074bb173"
+  },
+  "cit_hepph": {
+    "graph": "/home/qhb/dataset/Cit-HepPh.txt",
+    "graph_sha256": "e09e1860697c122810bcf24f7ec5dffbd9300103f5bf19802bc2d51ed06c2d0d"
+  },
+  "cit_patents": {
+    "graph": "/home/qhb/dataset/cit-Patents.txt",
+    "graph_sha256": "5861e62b7b57a74c1e8ab62d2ff30fd31f2da6e3253446e9cabe289a6e157053"
+  },
+  "college": {
+    "graph": "/home/qhb/dataset/college.txt",
+    "graph_sha256": "86c2e3ac164c981de340e78d574f0a5dd4c348400ee81937a95ab449caee6a8c"
+  },
+  "com_amazon": {
+    "graph": "/home/qhb/dataset/com-amazon.ungraph.txt",
+    "graph_sha256": "09a5d17541c15200075b5a5c3a29dab760fdcb1648e9ffcb5758895757bc695b"
+  },
+  "com_dblp": {
+    "graph": "/home/qhb/dataset/com-dblp.ungraph.txt",
+    "graph_sha256": "c41fd8929f84bf7808574aa7f3d2a2398ddea2a12d3821f891bd95646bbdaa12"
+  },
+  "email_enron": {
+    "graph": "/home/qhb/dataset/Email-Enron.txt",
+    "graph_sha256": "a72b567bd0e87217e57e4c19484eb03eca94b910aab669fcdb9c94a9cc62289a"
+  },
+  "email_eu_core": {
+    "graph": "/home/qhb/dataset/email-Eu-core.txt",
+    "graph_sha256": "23e0ca0bce21a053025e78f7e9691ac9210ae806a0689bd5edff3c3bac572d4c"
+  },
+  "facebook": {
+    "graph": "/home/qhb/dataset/facebook_combined.txt",
+    "graph_sha256": "959f39040b5fc7f3054acb905aef1d974d49168e971b5ee4c4891eb187198673"
+  },
+  "google": {
+    "graph": "/home/qhb/dataset/web-Google.txt",
+    "graph_sha256": "d3eee4d002e63ed20be179cc0a45e10c4d62067eff5104b4dfde7d661c831e47"
+  },
+  "gowalla": {
+    "graph": "/home/qhb/dataset/Gowalla_edges.txt",
+    "graph_sha256": "4e8e9758b9423e5aa96eea6e3c61a78fa968a9a5b1eda1da393fee68ca70b174"
+  },
+  "livejournal": {
+    "graph": "/home/qhb/dataset/live_journal.txt",
+    "graph_sha256": "5b96ccf4e896f6cedc5486e9811024034d12a690b6ca582ad6b0f4ff5676205a"
+  },
+  "pokec": {
+    "graph": "/home/qhb/dataset/soc-pokec-relationships.txt",
+    "graph_sha256": "8edee20f3d56d31f0e2075528a2e6987e4a3e5445e8726b767e0a93ecc50a4a2"
+  },
+  "twitter": {
+    "graph": "/home/qhb/projects/exchange_r123_vs_root_selected14_b100_b200_20261018/data/twitter.edges.txt",
+    "graph_sha256": "b053279e2309eae3710e4e0f4d99047c31edc35748360ba95a4a028d09c77e8d"
+  },
+  "youtube": {
+    "graph": "/home/qhb/dataset/com-youtube.ungraph.txt",
+    "graph_sha256": "a8d385839bdae7b79b22e828b0e9a5a887083d1711a95b3a461d9834263c6532"
+  }
+}

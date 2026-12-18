@@ -1,5 +1,7 @@
 # Joint Anchor Selection (JAS)
 
+[Paper appendix (PDF)](Appendix.pdf) · Proofs of Lemmas 1–6 and additional baseline and ablation results (Figure 10).
+
 ## Build and run
 
 Requires CMake 3.18+, GCC with C++17 support, and Boost.Multiprecision headers.
@@ -34,17 +36,26 @@ python3 reproduce.py appendix --graphs data/exact/brightkite/000272.txt --budget
 
 ## Datasets
 
-The paper uses the following ten datasets. Supply the full edge lists separately.
+Click a dataset name to download the original `.gz` file from [Stanford SNAP](https://snap.stanford.edu/data/). The statistics below describe the graphs used in the paper.
 
-| Dataset | Vertices | Edges |
-| --- | ---: | ---: |
-| Eu-core | 986 | 16,064 |
-| Facebook | 4,039 | 88,234 |
-| Brightkite | 58,228 | 214,078 |
-| Twitter | 81,306 | 1,342,296 |
-| Google | 875,713 | 4,322,051 |
-| WikiTalk | 2,394,385 | 4,659,565 |
-| MemeTracker | 3,769,056 | 6,371,787 |
-| as-Skitter | 1,696,415 | 11,095,298 |
-| Patents | 3,774,768 | 16,518,947 |
-| LiveJournal | 4,846,609 | 42,851,237 |
+| Dataset | Network | Vertices | Edges | Avg. degree | Triangles | Max. trussness | Max. support |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Eu-core](https://snap.stanford.edu/data/email-Eu-core.txt.gz) | Email | 986 | 16,064 | 32.6 | 105K | 23 | 173 |
+| [Facebook](https://snap.stanford.edu/data/facebook_combined.txt.gz) | Friendship | 4,039 | 88,234 | 43.7 | 1.61M | 97 | 293 |
+| [Brightkite](https://snap.stanford.edu/data/loc-brightkite_edges.txt.gz) | Friendship | 58,228 | 214,078 | 7.4 | 495K | 43 | 272 |
+| [Twitter](https://snap.stanford.edu/data/twitter_combined.txt.gz) | Followers | 81,306 | 1,342,296 | 33.0 | 13.1M | 82 | 2,648 |
+| [Google](https://snap.stanford.edu/data/web-Google.txt.gz) | Web links | 875,713 | 4,322,051 | 9.9 | 13.4M | 44 | 3,086 |
+| [WikiTalk](https://snap.stanford.edu/data/wiki-Talk.txt.gz) | Talk pages | 2,394,385 | 4,659,565 | 3.9 | 9.20M | 53 | 1,631 |
+| [MemeTracker](https://snap.stanford.edu/data/bigdata/memetracker9/quotes_2008-08.txt.gz) | Post links | 3,769,056 | 6,371,787 | 3.4 | 9.62M | 112 | 1,336 |
+| [as-Skitter](https://snap.stanford.edu/data/as-skitter.txt.gz) | Internet | 1,696,415 | 11,095,298 | 13.1 | 28.8M | 68 | 28,654 |
+| [Patents](https://snap.stanford.edu/data/cit-Patents.txt.gz) | Citations | 3,774,768 | 16,518,947 | 8.8 | 7.52M | 36 | 591 |
+| [LiveJournal](https://snap.stanford.edu/data/soc-LiveJournal1.txt.gz) | Friendship | 4,846,609 | 42,851,237 | 17.7 | 285.7M | 362 | 4,445 |
+
+Average degree is twice the edge count divided by the vertex count. Max. trussness is the largest *k* for which the graph contains a *k*-truss. Max. support is the largest number of triangles containing any one edge.
+
+**Preparing the input**
+
+Decompress each file before use. The graph loader treats edges as undirected and unweighted, skips self-loops, and merges duplicate and reversed edges. The counts include all components and only vertices incident to a remaining edge.
+
+- **Twitter** uses sparse account IDs. Map them to consecutive integers starting at 0 before loading the graph to avoid allocating memory up to the largest ID.
+- **MemeTracker** links to the August 2008 archive. Keep posts dated August 1–10, 2008, inclusive (`T`). For each post, add an edge from its URL (`P`) to every linked URL (`L`). Ignore quotes (`Q`) and map URLs to integer IDs.

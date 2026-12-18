@@ -11,16 +11,16 @@ Requires CMake 3.18+, GCC with C++17 support, and Boost.Multiprecision headers.
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 1
-./build/jas data/exact/brightkite/000272.txt 4
+./build/jas <graph_file> <budget>
 ```
 
-Run `./build/<executable> <graph> <budget>`. The graph is a headerless edge list with one pair of nonnegative vertex IDs per line. The last JSON line reports the gain (`F`) and selected edges (`anchor_edges`).
+The input `<graph_file>` is a headerless edge list with one pair of nonnegative vertex IDs per line. The last JSON line reports the total trussness gain (`F`) and selected anchor edges (`anchor_edges`).
 
-For batch runs with Python 3.8+, use [reproduce.py](reproduce.py).
+For batch runs with Python 3.8+, use [reproduce.py](reproduce.py) with one or more graph files:
 
 ```sh
-python3 reproduce.py exact > exact.csv
-python3 reproduce.py appendix --graphs data/exact/brightkite/000272.txt --budgets 4 > appendix.csv
+python3 reproduce.py appendix --graphs path/to/email-Eu-core.txt --budgets 50 100 > appendix.csv
+python3 reproduce.py exact --graphs path/to/subgraph.txt --budgets 1 2 3 4 > exact.csv
 ```
 
 ## Algorithms

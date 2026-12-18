@@ -30,21 +30,14 @@ def arguments():
     args = parser.parse_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("the timeout must be finite and positive")
-    if args.suite == "appendix" and not args.graphs:
-        parser.error("supply one or more full graph files with --graphs")
+    if not args.graphs:
+        parser.error("supply one or more graph files with --graphs")
     args.methods = args.methods or METHODS[args.suite]
     if set(args.methods) - set(METHODS[args.suite]):
         parser.error("available methods are " + ", ".join(METHODS[args.suite]))
-    args.budgets = args.budgets or ([1, 2] if args.suite == "exact" else list(range(50, 301, 50)))
+    args.budgets = args.budgets or ([1, 2, 3, 4] if args.suite == "exact" else list(range(50, 301, 50)))
     if min(args.budgets) < 1:
         parser.error("budgets must be positive")
-    if not args.graphs:
-        args.graphs = []
-        for family in ("facebook", "brightkite"):
-            inputs = sorted((ROOT / "data" / "exact" / family).glob("*.txt"))
-            if len(inputs) != 10:
-                parser.error("expected 10 graphs for " + family)
-            args.graphs.extend(inputs)
     for path in args.graphs + [args.build_dir / m.lower() for m in args.methods]:
         if not path.is_file():
             parser.error(f"missing file {path}")

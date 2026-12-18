@@ -346,9 +346,13 @@ class Tree {
             };
             std::function<void(const Mask &, const Value &, long long)> search =
                 [&](const Mask &must, const Value &base, long long available) {
+#if !defined(JAS_DISABLE_BNB)
                     const long long upper = base.score + available;
                     if (!can_improve(base, upper))
                         return;
+#else
+                    (void)available;
+#endif
                     long long realized = base.score;
                     int split = -1;
                     for (int label : active) {
@@ -359,19 +363,30 @@ class Tree {
                     }
                     if (can_improve(base, realized))
                         out = {realized, base.kept};
+#if !defined(JAS_DISABLE_BNB)
                     if (split < 0 || !can_improve(base, upper))
                         return;
+#else
+                    if (split < 0)
+                        return;
+#endif
 
                     auto next = unite(must, labels_[split]);
                     if (count(next) <= k) {
                         const Value with = completion(next);
                         search(next, with, available);
                     }
+#if !defined(JAS_DISABLE_BNB)
                     if (can_improve(base, upper - weights[split])) {
                         skipped[split] = true;
                         search(must, base, available - weights[split]);
                         skipped[split] = false;
                     }
+#else
+                    skipped[split] = true;
+                    search(must, base, available - weights[split]);
+                    skipped[split] = false;
+#endif
                 };
             search(forced, root_best, total);
         }

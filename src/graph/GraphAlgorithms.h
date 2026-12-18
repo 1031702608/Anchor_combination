@@ -182,15 +182,15 @@ inline std::unordered_map<int, component> find_component(Graph &G) {
                             comp.edge2.push_back(eid2);
                         }
 
-                        if (G.trussness[eid1] == k && assigned[eid1] == false) {
-                            Q.push(eid1);
-                            assigned[eid1] = true;
-                        }
-
-                        if (G.trussness[eid2] == k && assigned[eid2] == false) {
-                            Q.push(eid2);
-
-                            assigned[eid2] = true;
+                        if (G.trussness[eid1] >= k && G.trussness[eid2] >= k) {
+                            if (G.trussness[eid1] == k && assigned[eid1] == false) {
+                                Q.push(eid1);
+                                assigned[eid1] = true;
+                            }
+                            if (G.trussness[eid2] == k && assigned[eid2] == false) {
+                                Q.push(eid2);
+                                assigned[eid2] = true;
+                            }
                         }
                     }
                 }

@@ -280,9 +280,11 @@ class Queue {
         const auto &key = g.key();
         const bu::Bounds::Validated checked{b_ - key.q - rl::count(key.required), g.weight_sum};
         long long upper = bounds_->individual(key.weights, key.required, checked);
+#if !defined(JAS_DISABLE_UB)
         if (bu::add(g.best.B, upper) > labels_.units) {
             upper = std::min(upper, bounds_->shared(key.weights, key.required, checked));
         }
+#endif
         g.bounded = true;
         g.upper = upper;
     }

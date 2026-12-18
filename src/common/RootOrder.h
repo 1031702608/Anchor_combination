@@ -223,6 +223,127 @@ inline std::vector<int> peeling_order(const canonical_detail::CertificateModel &
     }
     return order;
 }
+
+inline std::vector<int> peeling_order_minsup(const canonical_detail::CertificateModel &model) {
+    const int core_count = static_cast<int>(model.core_edges.size());
+    if (core_count == 0) return {};
+    const int threshold = model.target_k - 2;
+    std::vector<int> support(static_cast<std::size_t>(core_count), 0);
+    std::vector<unsigned char> alive(static_cast<std::size_t>(core_count), 1);
+    for (const auto &triangle : model.triangles)
+        for (int position : triangle.core_positions)
+            ++support[static_cast<std::size_t>(position)];
+    struct QueueEntry { int support = 0; int edge = -1; int position = -1; };
+    struct QueueGreater {
+        bool operator()(const QueueEntry &lhs, const QueueEntry &rhs) const {
+            return std::tie(lhs.support, lhs.edge, lhs.position) >
+                   std::tie(rhs.support, rhs.edge, rhs.position);
+        }
+    };
+    std::priority_queue<QueueEntry, std::vector<QueueEntry>, QueueGreater> deficient;
+    auto schedule_if_deficient = [&](int position) {
+        if (alive[static_cast<std::size_t>(position)] == 0 ||
+            support[static_cast<std::size_t>(position)] >= threshold) return;
+        deficient.push({support[static_cast<std::size_t>(position)],
+                        model.core_edges[static_cast<std::size_t>(position)], position});
+    };
+    for (int position = 0; position < core_count; ++position) schedule_if_deficient(position);
+    std::vector<int> order, broken_triangles;
+    order.reserve(static_cast<std::size_t>(core_count));
+    while (static_cast<int>(order.size()) < core_count) {
+        QueueEntry entry;
+        bool found = false;
+        while (!deficient.empty()) {
+            entry = deficient.top();
+            deficient.pop();
+            const std::size_t index = static_cast<std::size_t>(entry.position);
+            if (alive[index] == 0 || entry.support != support[index] || support[index] >= threshold)
+                continue;
+            found = true;
+            break;
+        }
+        if (!found) return {};
+        const int removed = entry.position;
+        broken_triangles.clear();
+        for (int triangle_id : model.incident_triangles[static_cast<std::size_t>(removed)])
+            if (triangle_alive(model.triangles[static_cast<std::size_t>(triangle_id)], alive))
+                broken_triangles.push_back(triangle_id);
+        alive[static_cast<std::size_t>(removed)] = 0;
+        order.push_back(removed);
+        for (int triangle_id : broken_triangles)
+            for (int affected : model.triangles[static_cast<std::size_t>(triangle_id)].core_positions) {
+                if (alive[static_cast<std::size_t>(affected)] == 0) continue;
+                --support[static_cast<std::size_t>(affected)];
+                schedule_if_deficient(affected);
+            }
+    }
+    return order;
+}
+
+inline std::vector<int> peeling_order_rootlast(const canonical_detail::CertificateModel &model,
+                                               const std::vector<int> &root_positions) {
+    const int core_count = static_cast<int>(model.core_edges.size());
+    if (core_count == 0) return {};
+    std::vector<unsigned char> in_root(static_cast<std::size_t>(core_count), 0);
+    for (int root_position : root_positions) {
+        if (root_position < 0 || root_position >= core_count)
+            throw std::out_of_range("rootlast root is outside component");
+        in_root[static_cast<std::size_t>(root_position)] = 1;
+    }
+    const int threshold = model.target_k - 2;
+    std::vector<int> support(static_cast<std::size_t>(core_count), 0);
+    std::vector<unsigned char> alive(static_cast<std::size_t>(core_count), 1);
+    for (const auto &triangle : model.triangles)
+        for (int position : triangle.core_positions)
+            ++support[static_cast<std::size_t>(position)];
+    struct QueueEntry { int in_root = 0; int support = 0; int edge = -1; int position = -1; };
+    struct QueueGreater {
+        bool operator()(const QueueEntry &lhs, const QueueEntry &rhs) const {
+            return std::tie(lhs.in_root, lhs.support, lhs.edge, lhs.position) >
+                   std::tie(rhs.in_root, rhs.support, rhs.edge, rhs.position);
+        }
+    };
+    std::priority_queue<QueueEntry, std::vector<QueueEntry>, QueueGreater> deficient;
+    auto schedule_if_deficient = [&](int position) {
+        if (alive[static_cast<std::size_t>(position)] == 0 ||
+            support[static_cast<std::size_t>(position)] >= threshold) return;
+        deficient.push({static_cast<int>(in_root[static_cast<std::size_t>(position)]),
+                        support[static_cast<std::size_t>(position)],
+                        model.core_edges[static_cast<std::size_t>(position)], position});
+    };
+    for (int position = 0; position < core_count; ++position) schedule_if_deficient(position);
+    std::vector<int> order, broken_triangles;
+    order.reserve(static_cast<std::size_t>(core_count));
+    while (static_cast<int>(order.size()) < core_count) {
+        QueueEntry entry;
+        bool found = false;
+        while (!deficient.empty()) {
+            entry = deficient.top();
+            deficient.pop();
+            const std::size_t index = static_cast<std::size_t>(entry.position);
+            if (alive[index] == 0 || entry.support != support[index] || support[index] >= threshold)
+                continue;
+            found = true;
+            break;
+        }
+        if (!found) return {};
+        const int removed = entry.position;
+        broken_triangles.clear();
+        for (int triangle_id : model.incident_triangles[static_cast<std::size_t>(removed)])
+            if (triangle_alive(model.triangles[static_cast<std::size_t>(triangle_id)], alive))
+                broken_triangles.push_back(triangle_id);
+        alive[static_cast<std::size_t>(removed)] = 0;
+        order.push_back(removed);
+        for (int triangle_id : broken_triangles)
+            for (int affected : model.triangles[static_cast<std::size_t>(triangle_id)].core_positions) {
+                if (alive[static_cast<std::size_t>(affected)] == 0) continue;
+                --support[static_cast<std::size_t>(affected)];
+                schedule_if_deficient(affected);
+            }
+    }
+    return order;
+}
+
 } // namespace rooted_detail
 } // namespace exchange
 } // namespace jas

@@ -439,6 +439,38 @@ inline hf::View view(const canonical_detail::CertificateModel &m,
 template <class EmitOrder>
 void enumerate(const canonical_detail::CertificateModel &model, EmitOrder emit,
                std::size_t budget) {
+#if defined(JAS_PATH_MODE_MINSUP)
+    if (model.core_edges.empty())
+        return;
+    auto order = rooted_detail::peeling_order_minsup(model);
+    if (order.size() != model.core_edges.size())
+        return;
+    std::vector<int> root_edges{model.core_edges.front()};
+    emit(root_edges, order);
+    return;
+#elif defined(JAS_PATH_MODE_ROOTLAST)
+    if (model.core_edges.empty())
+        return;
+    auto adjacency = rooted_detail::core_adjacency(model);
+    auto roots = rooted_detail::initial_frontier_components(model, adjacency);
+    if (roots.empty())
+        return;
+    std::vector<int> root_edges;
+    for (std::size_t j = 0; j < roots.size(); ++j) {
+        const auto &root = roots[j];
+        auto order = rooted_detail::peeling_order_rootlast(model, root);
+        if (order.size() != model.core_edges.size()) {
+            if (j == 0) return;
+            continue;
+        }
+        root_edges.clear();
+        for (int p : root)
+            root_edges.push_back(model.core_edges.at(p));
+        std::sort(root_edges.begin(), root_edges.end());
+        emit(root_edges, order);
+    }
+    return;
+#else
     auto adjacency = rooted_detail::core_adjacency(model);
     auto roots = rooted_detail::initial_frontier_components(model, adjacency);
     if (roots.empty())
@@ -483,6 +515,7 @@ void enumerate(const canonical_detail::CertificateModel &model, EmitOrder emit,
         }
         emit_root(root, *emitted_order);
     }
+#endif
 }
 } // namespace path_order
 } // namespace exchange

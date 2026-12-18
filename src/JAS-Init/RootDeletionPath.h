@@ -207,12 +207,21 @@ namespace jas {
 namespace init_path {
 inline std::vector<int> deletion_order(const HullComponentModel &view) {
     namespace rd = exchange::rooted_detail;
-
+#if defined(JAS_PATH_MODE_MINSUP)
+    return rd::peeling_order_minsup(view);
+#elif defined(JAS_PATH_MODE_ROOTLAST)
+    const auto adjacency = rd::core_adjacency(view);
+    const auto roots = rd::initial_frontier_components(view, adjacency);
+    if (roots.empty())
+        return {};
+    return rd::peeling_order_rootlast(view, roots.front());
+#else
     const auto adjacency = rd::core_adjacency(view);
     const auto roots = rd::initial_frontier_components(view, adjacency);
     if (roots.empty())
         return {};
     return rd::peeling_order(view, rd::distances_from_roots(adjacency, roots.front()));
+#endif
 }
 
 template <class Emit>

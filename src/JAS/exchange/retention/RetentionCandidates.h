@@ -35,6 +35,22 @@ inline std::vector<int> restore_boundary(const Graph &graph, const std::vector<i
                                          const Entry &entry) {
     ca::require(entry.value > 0, "empty suffix locator");
     const auto view = rv::make(model);
+#if defined(JAS_PATH_MODE_MINSUP)
+    const auto order = rooted_detail::peeling_order_minsup(view);
+    ca::require(order.size() == view.core_edges.size(), "minsup restore incomplete order");
+#elif defined(JAS_PATH_MODE_ROOTLAST)
+    const auto adjacency = rooted_detail::core_adjacency(view);
+    const auto roots = rooted_detail::initial_frontier_components(view, adjacency);
+    std::vector<int> selected;
+    for (const auto &root : roots)
+        if (model.edges.at(root.front()) == entry.root_edge) {
+            selected = root;
+            break;
+        }
+    ca::require(!selected.empty(), "suffix root not found");
+    const auto order = rooted_detail::peeling_order_rootlast(view, selected);
+    ca::require(order.size() == view.core_edges.size(), "rootlast restore incomplete order");
+#else
     const auto adjacency = rooted_detail::core_adjacency(view);
     const auto roots = rooted_detail::initial_frontier_components(view, adjacency);
     std::vector<int> selected;
@@ -46,6 +62,7 @@ inline std::vector<int> restore_boundary(const Graph &graph, const std::vector<i
     ca::require(!selected.empty(), "suffix root not found");
     const auto distance = rooted_detail::distances_from_roots(adjacency, selected);
     const auto order = rooted_detail::peeling_order(view, distance);
+#endif
     std::vector<int> boundary;
     bool found = false;
     ca::Prepared(graph, anchors, current, model).scan_sparse(order, [&](const auto &observation) {

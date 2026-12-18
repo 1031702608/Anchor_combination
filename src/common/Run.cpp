@@ -1,3 +1,4 @@
+#include "common/Run.h"
 #include <algorithm>
 #include <charconv>
 #include <fstream>
@@ -10,12 +11,9 @@
 #include <vector>
 
 #include "graph/TrussGainEvaluator.h"
-#include "initialization/CandidateGenerator.h"
-#include "initialization/DynamicDensitySelector.h"
-#include "exchange/driver/ExchangeRound.h"
 
-namespace {
-Graph read_graph(const char *file) {
+namespace cli {
+static Graph read_graph(const char *file) {
     std::ifstream in(file);
     if (!in)
         throw std::runtime_error("cannot open input graph");
@@ -54,38 +52,28 @@ void write_ids(const std::vector<int> &anchors) {
     std::cout << ']';
 }
 
-// Algorithm 7. Verify the true gain once per chosen exchange. A certificate must lower-bound that
-// gain.
-void run(Graph &graph, int budget) {
-    if (budget > graph.m)
-        throw std::invalid_argument("budget exceeds number of distinct non-loop edges");
-    auto A =
-        jas::select_by_dynamic_density(jas::generate_candidates(graph, budget), budget, graph.m);
+static void report(Graph &graph, int budget, Initialize &initialize, Improve *improve) {
+    auto A = initialize(graph, budget);
+    if (A.size() > std::size_t(budget) || jas::normalize_anchor_set(graph, A).size() != A.size())
+        throw std::logic_error("invalid anchor set");
+    if (improve && A.size() != std::size_t(budget))
+        throw std::runtime_error("GAS stopped at " + std::to_string(A.size()) +
+                                 " anchors. Exchange requires a full initial budget of " +
+                                 std::to_string(budget));
+    if (improve)
+        std::sort(A.begin(), A.end());
     jas::ExactTrussSimulator sim(graph);
     auto state = sim.evaluate(A);
     const auto initial = state.total_gain;
     std::cout << "{\"event\":\"start\",\"vertices\":" << graph.vertex_number
-              << ",\"edges\":" << graph.m << ",\"budget\":" << budget << ",\"F\":" << initial
-              << ",\"A\":";
+              << ",\"edges\":" << graph.m << ",\"budget\":" << budget
+              << ",\"selected\":" << A.size() << ",\"F\":" << initial << ",\"A\":";
     write_ids(A);
     std::cout << "}\n";
-    std::size_t rounds = 0;
-    jas::exchange::ExchangeRounds rounds_index(graph);
-    while (auto selected = rounds_index.next(A, state.trussness_after, state.total_gain)) {
-        auto next = sim.evaluate(selected->anchors);
-        if (next.total_gain < selected->score)
-            throw std::logic_error("gain below certified score");
-        std::cout << "{\"event\":\"exchange\",\"round\":" << rounds
-                  << ",\"serial\":" << selected->serial << ",\"before\":" << state.total_gain
-                  << ",\"H\":" << selected->score << ",\"after\":" << next.total_gain
-                  << ",\"Delta\":" << (next.total_gain - state.total_gain) << ",\"A\":";
-        write_ids(selected->anchors);
-        std::cout << "}\n";
-        A = std::move(selected->anchors);
-        state = std::move(next);
-        ++rounds;
-    }
+
+    const std::size_t rounds = improve ? improve(graph, A, state) : 0;
     std::cout << "{\"event\":\"complete\",\"accepted_rounds\":" << rounds
+              << ",\"budget\":" << budget << ",\"selected\":" << A.size()
               << ",\"F\":" << state.total_gain << ",\"A\":";
     write_ids(A);
     std::cout << ",\"anchor_edges\":[";
@@ -97,11 +85,9 @@ void run(Graph &graph, int budget) {
     }
     std::cout << "]}\n";
 }
-} // namespace
-
-int main(int argc, char **argv) {
+int run(int argc, char **argv, Initialize &initialize, Improve *improve) {
     if (argc != 3) {
-        std::cerr << "Usage: jas GRAPH BUDGET\n";
+        std::cerr << "Usage: " << argv[0] << " GRAPH BUDGET\n";
         return 2;
     }
     try {
@@ -111,10 +97,14 @@ int main(int argc, char **argv) {
         if (ec != std::errc{} || end != arg.data() + arg.size() || budget < 1)
             throw std::invalid_argument("expected a positive integer budget");
         auto graph = read_graph(argv[1]);
-        run(graph, budget);
+        if (budget > graph.m)
+            throw std::invalid_argument("budget exceeds number of distinct non-loop edges");
+        report(graph, budget, initialize, improve);
         return 0;
     } catch (const std::exception &e) {
-        std::cerr << "jas: " << e.what() << '\n';
+        std::cerr << argv[0] << ": " << e.what() << '\n';
         return 1;
     }
 }
+
+} // namespace cli

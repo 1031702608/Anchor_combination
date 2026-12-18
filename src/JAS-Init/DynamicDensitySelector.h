@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "initialization/Candidate.h"
+#include "JAS-Init/Candidate.h"
 
 namespace jas {
 namespace dynamic_density_detail {

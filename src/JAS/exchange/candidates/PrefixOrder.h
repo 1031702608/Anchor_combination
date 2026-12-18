@@ -12,8 +12,8 @@
 #include <utility>
 #include <vector>
 
-#include "exchange/candidates/RankedTailQueue.h"
-#include "exchange/candidates/CurrentSupportModel.h"
+#include "JAS/exchange/candidates/RankedTailQueue.h"
+#include "JAS/exchange/candidates/CurrentSupportModel.h"
 
 namespace jas {
 namespace exchange {

@@ -8,8 +8,8 @@
 #include <utility>
 #include <vector>
 
-#include "exchange/candidates/PrefixOrder.h"
-#include "exchange/retention/RetentionCandidates.h"
+#include "JAS/exchange/candidates/PrefixOrder.h"
+#include "JAS/exchange/retention/RetentionCandidates.h"
 
 namespace jas {
 namespace exchange {

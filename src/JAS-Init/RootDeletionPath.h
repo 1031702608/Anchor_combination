@@ -7,8 +7,8 @@
 #include <utility>
 #include <vector>
 
-#include "initialization/ComponentModel.h"
-#include "initialization/Candidate.h"
+#include "JAS-Init/ComponentModel.h"
+#include "JAS-Init/Candidate.h"
 #include "common/RootOrder.h"
 
 namespace jas {

@@ -9,9 +9,9 @@
 
 #include "graph/Graph.h"
 #include "graph/GraphAlgorithms.h"
-#include "initialization/Candidate.h"
-#include "initialization/ComponentModel.h"
-#include "initialization/RootDeletionPath.h"
+#include "JAS-Init/Candidate.h"
+#include "JAS-Init/ComponentModel.h"
+#include "JAS-Init/RootDeletionPath.h"
 
 namespace jas {
 struct InitializationPartition {

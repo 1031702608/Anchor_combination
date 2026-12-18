@@ -1,4 +1,6 @@
 #pragma once
+#include "JAS/Exchange.h"
+#include "JAS-GD/GreedyDrop.h"
 
 #include <algorithm>
 #include <boost/multiprecision/cpp_int.hpp>
@@ -13,8 +15,8 @@
 #include <utility>
 #include <vector>
 
-#include "exchange/retention/TreeDP.h"
-#include "exchange/retention/RetentionCandidates.h"
+#include "JAS/exchange/retention/TreeDP.h"
+#include "JAS/exchange/retention/RetentionCandidates.h"
 
 namespace jas {
 namespace retention_budget_upper {
@@ -228,6 +230,8 @@ class Queue {
     const rr::Labels &labels_;
     int b_;
     bool ready_ = false;
+    Mode mode_;
+    std::unique_ptr<rl::GreedyDrop> greedy_;
     std::unique_ptr<rl::Tree> tree_;
     std::unique_ptr<bu::Bounds> bounds_;
     std::unordered_map<const sparse_keys::Record *, std::size_t> shared_ids_;
@@ -252,15 +256,22 @@ class Queue {
     }
 
     void solve(Group &g) {
-        rr::ca::require(!g.known && bool(tree_), "queue solve lifecycle");
-        auto w = g.key().weights;
-        const auto constant = w.back();
-        w.pop_back();
-        auto result = tree_->solve(w, g.key().required, b_ - g.key().q);
-        rr::ca::require(result.score >= 0, "queue infeasible raw proposal");
+        rr::ca::require(!g.known, "group already solved");
+        const auto &key = g.key();
+        if (greedy_) {
+            auto [kept, retained] = greedy_->retain(key.required, key.q, key.weights);
+            g.kept = std::move(kept);
+            g.retained = retained;
+        } else {
+            auto w = key.weights;
+            const auto constant = w.back();
+            w.pop_back();
+            auto result = tree_->solve(w, key.required, b_ - key.q);
+            rr::ca::require(result.score >= 0, "infeasible retention problem");
+            g.retained = bu::add(constant, result.score);
+            g.kept = std::move(result.kept);
+        }
         g.known = true;
-        g.retained = bu::add(constant, result.score);
-        g.kept = std::move(result.kept);
         rr::ca::require(g.retained <= g.upper, "unsafe budget upper");
     }
 
@@ -289,9 +300,12 @@ class Queue {
     }
 
   public:
-    Queue(const rr::Labels &labels, int b) : labels_(labels), b_(b) {
+    Queue(const rr::Labels &labels, int b, Mode mode) : labels_(labels), b_(b), mode_(mode) {
         bounds_ = std::make_unique<bu::Bounds>(b, labels.masks);
-        tree_ = std::make_unique<rl::Tree>(b, labels.masks, labels.cover);
+        if (mode_ == Mode::GreedyDrop)
+            greedy_ = std::make_unique<rl::GreedyDrop>(b, labels.masks);
+        else
+            tree_ = std::make_unique<rl::Tree>(b, labels.masks, labels.cover);
     }
 
     void use_cached_locations(std::function<Location(std::size_t)> lookup) {
@@ -302,6 +316,9 @@ class Queue {
 
     void insert(sparse_keys::Item item) {
         rr::ca::require(!ready_ && b_ > 0 && bool(item.key), "shared queue insert lifecycle");
+        // Single-swap variants filter on the incoming cost, before grouping.
+        if (mode_ == Mode::Single && item.key->key().q != 1)
+            return;
         const auto found = shared_ids_.find(item.key.get());
         std::size_t id = groups_.size();
         const bool first = found == shared_ids_.end();

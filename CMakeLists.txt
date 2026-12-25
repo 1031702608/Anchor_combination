@@ -1,0 +1,67 @@
+cmake_minimum_required(VERSION 3.18)
+project(AnchorCombination LANGUAGES CXX)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+find_path(BOOST_HEADERS boost/multiprecision/cpp_int.hpp HINTS "${Boost_INCLUDE_DIR}" REQUIRED)
+
+add_library(graph_cli STATIC src/common/Run.cpp)
+target_include_directories(graph_cli PUBLIC src)
+
+add_library(jas_init STATIC src/JAS-Init/Initialize.cpp)
+add_library(gas_init STATIC src/GAS/GAS.cpp)
+add_library(exchange STATIC src/JAS/Exchange.cpp)
+target_link_libraries(jas_init PUBLIC graph_cli)
+target_link_libraries(gas_init PUBLIC graph_cli)
+target_link_libraries(exchange PUBLIC graph_cli)
+target_include_directories(exchange SYSTEM PRIVATE "${BOOST_HEADERS}")
+
+function(add_method name)
+    string(TOLOWER "${name}" target)
+    add_executable(${target} "src/${name}/main.cpp")
+    target_link_libraries(${target} PRIVATE ${ARGN})
+endfunction()
+
+add_method(Exact graph_cli)
+add_method(GAS gas_init)
+add_method(JAS-Init jas_init)
+add_method(JAS-Init-All graph_cli)
+add_method(JAS jas_init exchange)
+add_method(GAS+Single gas_init exchange)
+add_method(GAS+Ex gas_init exchange)
+add_method(JAS-Single jas_init exchange)
+add_method(JAS-GD jas_init exchange)
+
+function(add_exchange_variant lib_name method_name)
+    add_library(${lib_name} STATIC src/JAS/Exchange.cpp)
+    target_link_libraries(${lib_name} PUBLIC graph_cli)
+    target_include_directories(${lib_name} SYSTEM PRIVATE "${BOOST_HEADERS}")
+    target_compile_definitions(${lib_name} PRIVATE ${ARGN})
+    add_method(${method_name} jas_init ${lib_name})
+endfunction()
+
+add_exchange_variant(exchange_nobnb JAS-NoBnB JAS_DISABLE_BNB)
+add_exchange_variant(exchange_noub  JAS-NoUB  JAS_DISABLE_UB)
+add_exchange_variant(exchange_noall JAS-NoAll JAS_DISABLE_BNB JAS_DISABLE_UB)
+
+function(add_path_variant suffix method_name path_macro)
+    add_library(jas_init_${suffix} STATIC src/JAS-Init/Initialize.cpp)
+    target_link_libraries(jas_init_${suffix} PUBLIC graph_cli)
+    target_compile_definitions(jas_init_${suffix} PRIVATE ${path_macro})
+
+    add_library(exchange_${suffix} STATIC src/JAS/Exchange.cpp)
+    target_link_libraries(exchange_${suffix} PUBLIC graph_cli)
+    target_include_directories(exchange_${suffix} SYSTEM PRIVATE "${BOOST_HEADERS}")
+    target_compile_definitions(exchange_${suffix} PRIVATE ${path_macro})
+
+    add_method(${method_name} jas_init_${suffix} exchange_${suffix})
+endfunction()
+
+add_path_variant(minsup   JAS-MinSup   JAS_PATH_MODE_MINSUP)
+add_path_variant(rootlast JAS-RootLast JAS_PATH_MODE_ROOTLAST)
+add_path_variant(rootedge JAS-RootEdge JAS_ROOT_SINGLETON)
